@@ -1,0 +1,32 @@
+name: Daily catalogue
+
+on:
+  schedule:
+    # 00:00 India time. Appends four new designs to every category.
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - run: python build_catalog.py --out . --daily 4
+      - name: Publish
+        run: |
+          git config user.name "meramann-catalog"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "No new designs."
+          else
+            git commit -m "Add the day's templates"
+            git push
+          fi
